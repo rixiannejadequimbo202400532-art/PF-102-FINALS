@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASKBOARD</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- NOTIFICATION BANNER -->
+  <div id="notification" class="notification hidden" role="alert" aria-live="polite"></div>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-left">
+      <span class="header-logo">TB</span>
+      <div class="header-titles">
+        <h1 class="site-title">TASKBOARD</h1>
+        <span class="site-sub">FIELD OPERATIONS LOG</span>
+      </div>
+    </div>
+    <div class="counter-strip" id="counterStrip">
+      <div class="counter-block">
+        <span class="counter-num" id="cntTotal">0</span>
+        <span class="counter-lbl">TOTAL</span>
+      </div>
+      <div class="counter-sep">|</div>
+      <div class="counter-block">
+        <span class="counter-num" id="cntPending">0</span>
+        <span class="counter-lbl">PENDING</span>
+      </div>
+      <div class="counter-sep">|</div>
+      <div class="counter-block">
+        <span class="counter-num" id="cntDone">0</span>
+        <span class="counter-lbl">DONE</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+
+    <!-- SIDEBAR CONTROLS -->
+    <aside class="sidebar">
+
+      <!-- ADD TASK FORM -->
+      <section class="panel" id="addPanel">
+        <div class="panel-label">// ADD TASK</div>
+        <form id="taskForm" novalidate>
+          <div class="field-group">
+            <label for="taskInput" class="field-label">DESCRIPTION</label>
+            <textarea id="taskInput" class="field-input" placeholder="Enter task..." rows="3" required></textarea>
+          </div>
+          <div class="field-group">
+            <label for="categorySelect" class="field-label">CATEGORY</label>
+            <select id="categorySelect" class="field-input field-select">
+              <option value="general">GENERAL</option>
+              <option value="work">WORK</option>
+              <option value="personal">PERSONAL</option>
+              <option value="urgent">URGENT</option>
+              <option value="research">RESEARCH</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="timerInput" class="field-label">TIMER (MIN) — OPTIONAL</label>
+            <input type="number" id="timerInput" class="field-input" placeholder="e.g. 25" min="1" max="999" />
+          </div>
+          <button type="submit" class="btn btn-primary" id="addBtn">
+            <span class="btn-icon">+</span> ADD TASK
+          </button>
+        </form>
+      </section>
+
+      <!-- FILTER CONTROLS -->
+      <section class="panel" id="filterPanel">
+        <div class="panel-label">// FILTER & SEARCH</div>
+        <div class="field-group">
+          <label for="searchInput" class="field-label">SEARCH</label>
+          <input type="text" id="searchInput" class="field-input" placeholder="Live search..." />
+        </div>
+        <div class="field-group">
+          <label class="field-label">CATEGORY</label>
+          <div class="filter-btns" id="filterBtns">
+            <button class="filter-btn active" data-cat="all">ALL</button>
+            <button class="filter-btn" data-cat="general">GENERAL</button>
+            <button class="filter-btn" data-cat="work">WORK</button>
+            <button class="filter-btn" data-cat="personal">PERSONAL</button>
+            <button class="filter-btn" data-cat="urgent">URGENT</button>
+            <button class="filter-btn" data-cat="research">RESEARCH</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">STATUS</label>
+          <div class="filter-btns" id="statusBtns">
+            <button class="filter-btn active" data-status="all">ALL</button>
+            <button class="filter-btn" data-status="pending">PENDING</button>
+            <button class="filter-btn" data-status="done">DONE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOADING STATE -->
+      <section class="panel" id="apiPanel">
+        <div class="panel-label">// API CATEGORIES</div>
+        <button class="btn btn-secondary" id="fetchCatsBtn">FETCH FROM API</button>
+        <div id="loadingIndicator" class="loading-indicator hidden">
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+          <span class="loading-txt">FETCHING...</span>
+        </div>
+        <div id="apiResult" class="api-result hidden"></div>
+      </section>
+
+    </aside>
+
+    <!-- TASK LIST -->
+    <section class="task-area" id="taskArea">
+      <div class="task-area-header">
+        <span class="task-area-title">TASK LOG</span>
+        <span class="task-area-hint">DOUBLE-CLICK TO EDIT &nbsp;·&nbsp; CLICK TO COMPLETE</span>
+      </div>
+      <div id="taskList" class="task-list">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">[ ]</div>
+          <div class="empty-msg">NO TASKS LOGGED.<br/>ADD ONE TO BEGIN.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TASK ITEM TEMPLATE -->
+  <template id="taskTemplate">
+    <div class="task-item" data-id="" data-cat="" data-done="false">
+      <div class="task-meta">
+        <span class="task-id-badge">#000</span>
+        <span class="task-cat-badge">CAT</span>
+        <span class="task-status-badge">PENDING</span>
+      </div>
+      <div class="task-body">
+        <span class="task-text"></span>
+        <input type="text" class="task-edit-input hidden" />
+      </div>
+      <div class="task-footer">
+        <div class="task-timer-area hidden">
+          <span class="task-timer-display">00:00</span>
+          <div class="task-timer-controls">
+            <button class="timer-btn" data-action="start">▶</button>
+            <button class="timer-btn" data-action="pause">⏸</button>
+            <button class="timer-btn" data-action="reset">↺</button>
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="action-btn action-complete" title="Toggle complete">✓</button>
+          <button class="action-btn action-delete" title="Delete task">✕</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="script.js"></script>
+</body>
+</html>
